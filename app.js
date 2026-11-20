@@ -10,6 +10,11 @@ import { loadQuest, getQuestId } from 'https://gagls-qr-quest.github.io/shared/v
 
 const nazov = document.querySelector('#nazov');
 const obsah = document.querySelector('#obsah');
+const zaloznePohlady = [
+  'images/prizemie.png',
+  'images/1-poschodie.png',
+  'images/2-poschodie.png',
+];
 
 /** Vytvorí odsek s textom (cez textContent, nie innerHTML). */
 function odsek(text, trieda = '') {
@@ -24,17 +29,45 @@ async function spusti() {
     const quest = await loadQuest(getQuestId());
     nazov.textContent = `${quest.title} – mapa`;
 
-    const zoznam = document.createElement('ul');
-    for (const poschodie of quest.floors) {
-      const pocet = quest.stations.filter((s) => s.floor === poschodie.id).length;
-      const polozka = document.createElement('li');
-      polozka.textContent = `${poschodie.name} – počet stanovíšť: ${pocet}`;
-      zoznam.append(polozka);
+    if (!quest.floors.length) {
+      obsah.replaceChildren(odsek('V tomto queste nie sú žiadne poschodia.'));
+      return;
     }
 
-    // TODO (úloha z 3. stretnutia): namiesto zoznamu zobraz obrázok pôdorysu
-    //   (poschodie.imageUrl) na celú šírku mobilu a nad ním tlačidlá na prepínanie poschodí.
-    obsah.replaceChildren(odsek('Poschodia v queste:'), zoznam);
+    const prepinace = document.createElement('div');
+    prepinace.className = 'prepinace-poschodi';
+    prepinace.setAttribute('role', 'group');
+    prepinace.setAttribute('aria-label', 'Vyberte poschodie');
+
+    const obrazok = document.createElement('img');
+    obrazok.className = 'podorys';
+
+    quest.floors.forEach((poschodie, index) => {
+      const tlacidlo = document.createElement('button');
+      tlacidlo.type = 'button';
+      tlacidlo.className = 'tlacidlo-poschodia';
+      tlacidlo.textContent = poschodie.name;
+      tlacidlo.setAttribute('aria-pressed', String(index === 0));
+      tlacidlo.addEventListener('click', () => {
+        zobrazPoschodie(index);
+        prepinace.querySelectorAll('button').forEach((tlacidloPoschodia) => {
+          tlacidloPoschodia.setAttribute('aria-pressed', String(tlacidloPoschodia === tlacidlo));
+        });
+      });
+      prepinace.append(tlacidlo);
+    });
+
+    function zobrazPoschodie(index) {
+      const poschodie = quest.floors[index];
+      const adresaObrazka = poschodie.imageUrl || zaloznePohlady[index];
+      if (adresaObrazka) obrazok.src = adresaObrazka;
+      else obrazok.removeAttribute('src');
+      obrazok.hidden = !adresaObrazka;
+      obrazok.alt = `Pôdorys – ${poschodie.name}`;
+    }
+
+    zobrazPoschodie(0);
+    obsah.replaceChildren(prepinace, obrazok);
   } catch (chyba) {
     obsah.replaceChildren(odsek(chyba.message, 'qrq-error'));
     console.error(chyba);
