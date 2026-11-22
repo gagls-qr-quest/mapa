@@ -23,9 +23,6 @@ Postup hráča, ktorý zapisuje hra, uvidíš len na GitHub Pages (lokálne má 
 na testovanie si sprav tlačidlo „Simuluj postup“ (`?debug=1`).
 Ako spolu moduly hovoria: [FORMAT.md](https://github.com/gagls-qr-quest/gagls-qr-quest.github.io/blob/main/FORMAT.md).
 
-Mapa zobrazí obrázok z `imageUrl` poschodia. Priložené obrázky v `images/` sa použijú ako
-záloha pre prvé tri poschodia, ak quest nemá `imageUrl`.
-
 ## Súbory
 
 ```

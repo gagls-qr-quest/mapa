@@ -5,14 +5,14 @@
    Tip k úlohe so značkami: kontajner s pôdorysom daj position: relative
    a značky position: absolute s left: X% a top: Y% – budú sedieť pri každej šírke. */
 
-.prepinace-poschodi {
+.floor-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 12px;
 }
 
-.tlacidlo-poschodia {
+.floor-btn {
   min-height: 44px;
   padding: 8px 14px;
   border: 1px solid currentColor;
@@ -23,19 +23,27 @@
   cursor: pointer;
 }
 
-.tlacidlo-poschodia[aria-pressed="true"] {
+.floor-btn.active {
   background: var(--qrq-green, #18864b);
   color: #fff;
 }
 
-.tlacidlo-poschodia:focus-visible {
+.floor-btn:focus-visible {
   outline: 3px solid currentColor;
   outline-offset: 2px;
 }
 
-.podorys {
+.floor-plan {
+  width: 100%;
+}
+
+.floor-map {
   display: block;
   width: 100%;
   max-width: 100%;
   height: auto;
+}
+
+.floor-error {
+  color: var(--qrq-muted, #666);
 }
