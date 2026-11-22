@@ -47,3 +47,5 @@
 .floor-error {
   color: var(--qrq-muted, #666);
 }
+
+.floor-map[hidden] { display: none; }
