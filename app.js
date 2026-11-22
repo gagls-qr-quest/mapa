@@ -1,4 +1,6 @@
 // Modul MAPA – pôdorysy poschodí a stanovištia.
+// Pôdorysy berieme LEN z dát questu (quest.floors → floor.imageUrl),
+// aby hra, mapa aj editor pracovali s tými istými poschodiami.
 import {
   getParam,
   getQuestId,
@@ -8,33 +10,12 @@ import {
 
 const nazov = document.querySelector('#nazov');
 const obsah = document.querySelector('#obsah');
-const obrazkyPodlaPoschodia = {
-  prizemie: 'obrazky/prizemie.png',
-  '1poschodie': 'obrazky/1poschodie.png',
-  '2poschodie': 'obrazky/2poschodie.png',
-};
-const obrazkyPodlaPoradia = [
-  'obrazky/prizemie.png',
-  'obrazky/1poschodie.png',
-  'obrazky/2poschodie.png',
-];
 
 function odsek(text, trieda = '') {
   const p = document.createElement('p');
   p.textContent = text;
   if (trieda) p.className = trieda;
   return p;
-}
-
-function zdrojObrazka(poschodie, index) {
-  const nazovPoschodia = poschodie.name
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]/g, '');
-  return obrazkyPodlaPoschodia[nazovPoschodia]
-    || obrazkyPodlaPoradia[index]
-    || poschodie.imageUrl;
 }
 
 async function spusti() {
@@ -45,23 +26,16 @@ async function spusti() {
     nazov.textContent = `${quest.title} – mapa`;
     document.title = `${quest.title} – mapa`;
 
-    if (!quest.floors?.length) {
+    const poschodia = quest.floors ?? [];
+    if (poschodia.length === 0) {
       obsah.replaceChildren(odsek('V tomto queste nie sú žiadne poschodia.'));
       return;
     }
 
-    const poschodia = [...quest.floors];
-    while (poschodia.length < obrazkyPodlaPoradia.length) {
-      const index = poschodia.length;
-      poschodia.push({
-        id: `p${index}`,
-        name: `${index}. poschodie`,
-        imageUrl: obrazkyPodlaPoradia[index],
-      });
-    }
-
-    const paramKodu = getParam('s');
-    const aktualneStanoviste = quest.stations.find((s) => s.code === paramKodu)
+    // Na ktorom poschodí začať: podľa naskenovaného stanovišťa (?s=KOD),
+    // inak podľa posledného stanovišťa hráča, inak prvé poschodie.
+    const kod = getParam('s');
+    const aktualneStanoviste = quest.stations.find((s) => s.code === kod)
       || quest.stations.find((s) => s.id === progress.lastStation);
     let aktivnePoschodie = Math.max(
       0,
@@ -79,7 +53,7 @@ async function spusti() {
     const obrazok = document.createElement('img');
     obrazok.className = 'floor-map';
 
-    const chybaObrazka = odsek('', 'floor-error');
+    const chybaObrazka = odsek('Pôdorys sa nepodarilo načítať.', 'floor-error');
     chybaObrazka.hidden = true;
 
     const tlacidla = poschodia.map((floor, index) => {
@@ -87,7 +61,6 @@ async function spusti() {
       tlacidlo.type = 'button';
       tlacidlo.className = 'floor-btn';
       tlacidlo.textContent = floor.name;
-      tlacidlo.setAttribute('aria-pressed', String(index === aktivnePoschodie));
       tlacidlo.addEventListener('click', () => zobrazPoschodie(index));
       prepinace.append(tlacidlo);
       return tlacidlo;
@@ -96,20 +69,14 @@ async function spusti() {
     function zobrazPoschodie(index) {
       aktivnePoschodie = index;
       const floor = poschodia[index];
-      const zdroj = zdrojObrazka(floor, index);
+      chybaObrazka.hidden = true;
+      obrazok.hidden = false;
       obrazok.alt = `Pôdorys – ${floor.name}`;
-      chybaObrazka.textContent = zdroj
-        ? 'Pôdorys sa nepodarilo načítať.'
-        : 'Pre toto poschodie nie je pridaný pôdorys.';
-      chybaObrazka.hidden = Boolean(zdroj);
-      obrazok.hidden = !zdroj;
-      if (zdroj) obrazok.src = zdroj;
-      else obrazok.removeAttribute('src');
-
-      tlacidbaAktivnehoPoschodia();
+      obrazok.src = floor.imageUrl;
+      zvyrazniAktivneTlacidlo();
     }
 
-    function tlacidbaAktivnehoPoschodia() {
+    function zvyrazniAktivneTlacidlo() {
       tlacidla.forEach((tlacidlo, index) => {
         const jeAktivne = index === aktivnePoschodie;
         tlacidlo.classList.toggle('active', jeAktivne);
@@ -118,16 +85,15 @@ async function spusti() {
     }
 
     obrazok.addEventListener('error', () => {
-      if (zdrojObrazka(poschodia[aktivnePoschodie], aktivnePoschodie)) {
-        chybaObrazka.hidden = false;
-      }
+      obrazok.hidden = true;
+      chybaObrazka.hidden = false;
     });
 
     plan.append(obrazok, chybaObrazka);
     obsah.replaceChildren(prepinace, plan);
     zobrazPoschodie(aktivnePoschodie);
   } catch (chyba) {
-    obsah.replaceChildren(odsek(chyba instanceof Error ? chyba.message : String(chyba), 'qrq-error'));
+    obsah.replaceChildren(odsek(chyba.message, 'qrq-error'));
     console.error(chyba);
   }
 }
