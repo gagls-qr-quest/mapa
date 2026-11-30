@@ -53,6 +53,9 @@ async function spusti() {
     const obrazok = document.createElement('img');
     obrazok.className = 'floor-map';
 
+    const znacky = document.createElement('div');
+    znacky.className = 'station-markers';
+
     const chybaObrazka = odsek('Pôdorys sa nepodarilo načítať.', 'floor-error');
     chybaObrazka.hidden = true;
 
@@ -73,7 +76,35 @@ async function spusti() {
       obrazok.hidden = false;
       obrazok.alt = `Pôdorys – ${floor.name}`;
       obrazok.src = floor.imageUrl;
+      vykresliZnacky(floor);
       zvyrazniAktivneTlacidlo();
+    }
+
+    function vykresliZnacky(floor) {
+      const fragment = document.createDocumentFragment();
+      const opravyPolohy = quest.id === 'gagls'
+        ? {
+          aula: { x: 63, y: 54 },
+          informatika: { x: 15, y: 34 },
+        }
+        : {};
+
+      quest.stations.forEach((stanoviste, index) => {
+        if (stanoviste.floor !== floor.id) return;
+
+        const poloha = opravyPolohy[stanoviste.id] || stanoviste;
+        const znacka = document.createElement('span');
+        znacka.className = 'znacka';
+        znacka.textContent = String(index + 1);
+        znacka.style.left = `${poloha.x}%`;
+        znacka.style.top = `${poloha.y}%`;
+        znacka.title = `${stanoviste.name} (${index + 1})`;
+        znacka.setAttribute('aria-label', `${index + 1}. ${stanoviste.name}`);
+        fragment.append(znacka);
+      });
+
+      znacky.replaceChildren(fragment);
+      znacky.hidden = false;
     }
 
     function zvyrazniAktivneTlacidlo() {
@@ -86,10 +117,11 @@ async function spusti() {
 
     obrazok.addEventListener('error', () => {
       obrazok.hidden = true;
+      znacky.hidden = true;
       chybaObrazka.hidden = false;
     });
 
-    plan.append(obrazok, chybaObrazka);
+    plan.append(obrazok, znacky, chybaObrazka);
     obsah.replaceChildren(prepinace, plan);
     zobrazPoschodie(aktivnePoschodie);
   } catch (chyba) {
