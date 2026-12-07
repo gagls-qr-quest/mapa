@@ -23,6 +23,9 @@ async function spusti() {
     const questId = getQuestId();
     const quest = await loadQuest(questId);
     const progress = loadProgress(questId);
+    const jeDebug = getParam('debug') === '1';
+    let simulovaneStanoviste = null;
+    let simulovatPostup = false;
     nazov.textContent = `${quest.title} – mapa`;
     document.title = `${quest.title} – mapa`;
 
@@ -45,7 +48,7 @@ async function spusti() {
     const prepinace = document.createElement('div');
     prepinace.className = 'floor-buttons';
     prepinace.setAttribute('role', 'group');
-    prepinace.setAttribute('aria-label', 'Vyberte poschodie');
+    prepinace.setAttribute('aria-label', 'Ovládanie mapy');
 
     const plan = document.createElement('div');
     plan.className = 'floor-plan';
@@ -69,6 +72,28 @@ async function spusti() {
       return tlacidlo;
     });
 
+    if (jeDebug) {
+      const tlacidloSimulacie = document.createElement('button');
+      tlacidloSimulacie.type = 'button';
+      tlacidloSimulacie.className = 'floor-btn';
+      tlacidloSimulacie.textContent = 'Simuluj postup';
+      tlacidloSimulacie.setAttribute('aria-pressed', 'false');
+      tlacidloSimulacie.addEventListener('click', () => {
+        if (!simulovatPostup) {
+          const poschodieId = poschodia[aktivnePoschodie].id;
+          simulovaneStanoviste = quest.stations.find(
+            (stanoviste) => stanoviste.floor === poschodieId
+              && !progress.stations?.[stanoviste.id]?.solvedAt,
+          ) || quest.stations.find((stanoviste) => stanoviste.floor === poschodieId);
+        }
+        simulovatPostup = !simulovatPostup;
+        tlacidloSimulacie.classList.toggle('active', simulovatPostup);
+        tlacidloSimulacie.setAttribute('aria-pressed', String(simulovatPostup));
+        vykresliZnacky(poschodia[aktivnePoschodie]);
+      });
+      prepinace.append(tlacidloSimulacie);
+    }
+
     function zobrazPoschodie(index) {
       aktivnePoschodie = index;
       const floor = poschodia[index];
@@ -82,24 +107,20 @@ async function spusti() {
 
     function vykresliZnacky(floor) {
       const fragment = document.createDocumentFragment();
-      const opravyPolohy = quest.id === 'gagls'
-        ? {
-          aula: { x: 63, y: 54 },
-          informatika: { x: 15, y: 34 },
-        }
-        : {};
 
       quest.stations.forEach((stanoviste, index) => {
         if (stanoviste.floor !== floor.id) return;
 
-        const poloha = opravyPolohy[stanoviste.id] || stanoviste;
+        const jeVyriesene = Boolean(progress.stations?.[stanoviste.id]?.solvedAt)
+          || (simulovatPostup && stanoviste.id === simulovaneStanoviste?.id);
         const znacka = document.createElement('span');
-        znacka.className = 'znacka';
-        znacka.textContent = String(index + 1);
-        znacka.style.left = `${poloha.x}%`;
-        znacka.style.top = `${poloha.y}%`;
-        znacka.title = `${stanoviste.name} (${index + 1})`;
-        znacka.setAttribute('aria-label', `${index + 1}. ${stanoviste.name}`);
+        znacka.className = `znacka ${jeVyriesene ? 'znacka--vyriesene' : 'znacka--nenajdene'}`;
+        znacka.textContent = jeVyriesene ? String(index + 1) : '?';
+        znacka.style.left = `${stanoviste.x}%`;
+        znacka.style.top = `${stanoviste.y}%`;
+        const stav = jeVyriesene ? 'vyriešené' : 'nenájdené';
+        znacka.title = `${stanoviste.name} – ${stav}`;
+        znacka.setAttribute('aria-label', `${stanoviste.name}: ${stav}`);
         fragment.append(znacka);
       });
 

@@ -57,14 +57,18 @@
   place-items: center;
   width: 32px;
   height: 32px;
-  transform: translate(-50%, -100%);
+  transform: translate(-50%, -50%);
   border: 2px solid #000000;
   border-radius: 50%;
-  background: var(--qrq-green, #18864b);
+  background: var(--qrq-muted, #666);
   color: #ffffff;
   font-weight: 700;
   line-height: 1;
   box-shadow: 0 2px 6px rgb(0 0 0 / 35%);
+}
+
+.znacka--vyriesene {
+  background: var(--qrq-green, #18864b);
 }
 
 .floor-error {
